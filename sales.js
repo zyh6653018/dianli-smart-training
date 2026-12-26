@@ -1,3 +1,9 @@
+// When a reader taps WeChat's native “阅读原文” link, take them straight to the
+// interactive demo. Direct visitors to the sales page keep the full product pitch.
+if (document.referrer.includes('mp.weixin.qq.com')) {
+  window.location.replace('demo/');
+}
+
 const previewMeta = {
   transformer: {
     title: "TMG 630 10/0.4 kV 油浸式变压器",
