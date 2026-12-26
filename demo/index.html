@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#07181d">
+  <meta name="description" content="前哨智训：可语音交互的 10 kV 开关柜、油浸式配电变压器和柱上真空断路器三维教学演示。">
+  <title>前哨智训 · 电力设备交互实训</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%23dc9964' d='M32 2 58 16v32L32 62 6 48V16z'/%3E%3Cpath fill='%2306181d' d='M20 18h24v6H21v8h20v14H20v-6h15v-3H20z'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#commandInput">跳到语音与文字指令</a>
+  <div class="app" id="app" data-state="running">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-seal" aria-hidden="true"><span>哨</span></div>
+        <div class="brand-copy">
+          <strong>前哨智训</strong>
+          <span id="brandSubtitle">10 kV 铠装移开式开关柜 · 交互教学模型</span>
+        </div>
+      </div>
+
+      <nav class="equipment-switcher" id="equipmentSwitcher" aria-label="电力设备库">
+        <button type="button" data-equipment="switchgear" class="is-active" aria-pressed="true">
+          <svg viewBox="0 0 28 28" aria-hidden="true"><path d="M6 3h16v22H6zM6 10h16M10 6h8M10 14h8M10 18h8"/></svg>
+          <span><small>室内配电</small><strong>开关柜</strong></span>
+        </button>
+        <button type="button" data-equipment="transformer" aria-pressed="false">
+          <svg viewBox="0 0 28 28" aria-hidden="true"><path d="M4 11h20v12H4zM8 11V7m4 4V5m4 6V7m4 4V5M2 15h2m20 0h2M8 18h12"/></svg>
+          <span><small>配电降压</small><strong>变压器</strong></span>
+        </button>
+        <button type="button" data-equipment="polebreaker" aria-pressed="false">
+          <svg viewBox="0 0 28 28" aria-hidden="true"><path d="M14 3v22M8 8h12M9 5l2 4m6-4 2 4M10 14h8v5h-8zM8 22h12"/></svg>
+          <span><small>户外线路</small><strong>柱上断路器</strong></span>
+        </button>
+      </nav>
+
+      <div class="status-strip" aria-label="设备实时状态">
+        <div class="status-cell">
+          <span id="statusOneLabel">运行状态</span>
+          <strong id="stateLabel">运行</strong>
+        </div>
+        <div class="status-cell">
+          <span id="statusTwoLabel">主回路</span>
+          <strong id="powerLabel" class="is-live">带电</strong>
+        </div>
+        <div class="status-cell cart-cell">
+          <span id="statusThreeLabel">手车位置</span>
+          <strong id="cartLabel">工作位</strong>
+        </div>
+        <div class="clock" aria-label="当前时间"><span id="clockDate"></span><strong id="clockTime"></strong></div>
+      </div>
+
+      <button class="voice-toggle" id="voiceToggle" type="button" aria-pressed="true" title="切换语音播报">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Zm12.5 3a4.5 4.5 0 0 0-2-3.74v7.48A4.5 4.5 0 0 0 16.5 12Zm-2-7.7v2.07a6.5 6.5 0 0 1 0 11.26v2.07a8.5 8.5 0 0 0 0-15.4Z"/></svg>
+        <span>语音播报</span>
+        <i aria-hidden="true"></i>
+      </button>
+    </header>
+
+    <main class="workspace">
+      <aside class="left-rail" aria-label="设备结构与联锁">
+        <div class="rail-intro">
+          <span class="eyebrow" id="railEyebrow">设备导航</span>
+          <h1 id="railTitle">看懂一台<br><em>开关柜</em></h1>
+          <p id="railHint">点选部件，或直接问它。</p>
+        </div>
+
+        <nav class="part-nav" id="partNav" aria-label="选择部件"></nav>
+
+        <section class="interlock-panel" aria-labelledby="interlockTitle">
+          <div class="panel-title"><span id="interlockTitle">典型联锁</span><small id="sidePanelSubtitle">实时判断</small></div>
+          <ul id="interlockList">
+            <li data-rule="breaker"><i></i><span>合闸前：手车在工作位，接地开关已分</span></li>
+            <li data-rule="cart"><i></i><span>移动手车前：断路器已分闸</span></li>
+            <li data-rule="ground"><i></i><span>合接地开关前：手车在试验位</span></li>
+          </ul>
+        </section>
+      </aside>
+
+      <section class="stage" aria-label="三维开关柜模型">
+        <canvas id="scene" aria-label="可旋转、可拆解的 10 kV 开关柜三维模型"></canvas>
+        <img id="realModelPoster" class="real-model-poster" alt="" hidden>
+        <iframe id="realModelViewer" class="real-model-viewer" title="实机三维模型" allow="autoplay; fullscreen; xr-spatial-tracking" allowfullscreen loading="eager" hidden></iframe>
+        <div class="stage-grid" aria-hidden="true"></div>
+        <div class="stage-head">
+          <span class="mode-pill"><i></i><span id="modeText">运行 · 断路器合闸</span></span>
+          <span class="view-caption" id="viewCaption">透视视角 / 教学剖示</span>
+        </div>
+        <div class="model-mode-switch" role="group" aria-label="模型展示方式">
+          <button type="button" data-view-mode="real" class="is-active" aria-pressed="true">实机模型</button>
+          <button type="button" data-view-mode="teaching" aria-pressed="false">教学拆解</button>
+        </div>
+        <div class="real-viewer-status" id="realViewerStatus"><i></i><span>正在载入实机模型…</span></div>
+        <a class="model-credit" id="modelCredit" target="_blank" rel="noopener noreferrer" hidden></a>
+        <div class="hotspots" id="hotspots" aria-hidden="true"></div>
+
+        <div class="explode-control">
+          <div><span>结构拆解</span><output id="explodeValue" for="explodeRange">0%</output></div>
+          <input id="explodeRange" type="range" min="0" max="100" value="0" step="1" aria-label="结构拆解深度">
+        </div>
+
+        <button class="orbit-button" id="orbitButton" type="button" aria-pressed="false" title="自动旋转展示">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 0 1 7.45 5.1l1.88-.76A10 10 0 0 0 4.3 6.22V3.5H2.3V10h6.5V8H6.04A8 8 0 0 1 12 4Zm0 16a8 8 0 0 1-7.45-5.1l-1.88.76A10 10 0 0 0 19.7 17.78v2.72h2V14h-6.5v2h2.76A8 8 0 0 1 12 20Z"/></svg>
+          <span>旋转展示</span>
+        </button>
+
+        <div class="drag-hint"><span class="mouse-glyph" aria-hidden="true"></span>拖动旋转 · 滚轮缩放 · 点击部件</div>
+        <div class="webgl-fallback" id="webglFallback" hidden>当前浏览器未启用 WebGL。文字导航、语音指令和操作联锁仍可使用。</div>
+      </section>
+
+      <aside class="right-panel" aria-label="部件讲解与模拟操作">
+        <section class="detail-panel" aria-live="polite">
+          <div class="detail-meta"><span id="detailCode">03</span><span id="detailRoom">断路器室</span><span class="detail-state" id="detailState">核心部件</span></div>
+          <h2 id="detailTitle">真空断路器</h2>
+          <p class="detail-lead" id="detailLead">它是开关柜里真正负责“接通”和“切断”的开关。正常负荷电流由它开断，短路故障电流也由它切除。</p>
+          <dl class="detail-facts">
+            <div><dt>一句话理解</dt><dd id="detailAnalogy">像一只能在几毫秒内拉开电弧的“高速阀门”</dd></div>
+            <div><dt id="detailFactLabel">真空灭弧室</dt><dd id="detailFact">触头在真空中分离，电弧很快熄灭，绝缘恢复能力强</dd></div>
+          </dl>
+          <div class="field-note"><span>现场提醒</span><p id="detailTip">断路器分闸不等于检修安全。手车仍在工作位，接地开关未合，不能打开柜门开始检修。</p></div>
+        </section>
+
+        <section class="control-panel" aria-labelledby="controlTitle">
+          <div class="panel-title"><span id="controlTitle">模拟操作台</span><small id="controlSubtitle">典型联锁演示</small></div>
+          <div class="operation-grid">
+            <button type="button" data-action="breaker" id="breakerButton"><span>断路器</span><strong id="breakerButtonText">分闸</strong><small id="breakerButtonHint">当前合闸</small></button>
+            <button type="button" data-action="cart" id="cartButton"><span>手车</span><strong id="cartButtonText">摇至试验位</strong><small id="cartButtonHint">当前工作位</small></button>
+            <button type="button" data-action="ground" id="groundButton"><span>接地开关</span><strong id="groundButtonText">合接地</strong><small id="groundButtonHint">当前分位</small></button>
+          </div>
+          <div class="sequence-row">
+            <button type="button" id="outageDemo"><span>▶</span> 演示停电</button>
+            <button type="button" id="energizeDemo"><span>▶</span> 演示送电</button>
+          </div>
+          <p class="safety-note" id="safetyNote">教学用简化模型，联锁逻辑因设备型号而异。真实操作以设备说明书、“两票”和现场验电、接地要求为准。</p>
+        </section>
+      </aside>
+    </main>
+
+    <section class="command-deck" aria-label="语音与文字指令">
+      <div class="assistant-line">
+        <div class="assistant-orb" id="assistantOrb" aria-hidden="true"><span></span></div>
+        <div class="assistant-copy">
+          <span>前哨助手 <i id="voiceState">待命</i></span>
+          <p id="narration" aria-live="polite">模型已就绪。你可以点开部件，也可以说“拆解断路器”或“演示停电操作”。</p>
+        </div>
+        <div class="voice-bars" id="voiceBars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      </div>
+      <form class="command-form" id="commandForm" autocomplete="off">
+        <button class="mic-button" id="micButton" type="button" aria-label="开始语音输入" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2Z"/></svg>
+          <span>点击说话</span>
+        </button>
+        <label class="input-shell" for="commandInput"><span>指令</span><input id="commandInput" name="command" type="text" maxlength="80" placeholder="试试说：“拆解断路器”或“演示停电操作”" autocomplete="off"></label>
+        <button class="send-button" type="submit">执行 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5-5v3h9v4h-9v3l-5-5Z"/></svg></button>
+      </form>
+      <div class="quick-prompts" id="quickPrompts" aria-label="快捷指令">
+        <button type="button" data-command="拆解断路器">拆解断路器</button>
+        <button type="button" data-command="电流互感器有什么用">电流互感器有什么用</button>
+        <button type="button" data-command="演示停电操作">演示停电操作</button>
+        <button type="button" data-command="复位">复位</button>
+      </div>
+    </section>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </div>
+  <noscript><div class="noscript">需要启用 JavaScript 才能运行三维模型与交互联锁。</div></noscript>
+</body>
+</html>
