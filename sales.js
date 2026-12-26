@@ -27,3 +27,22 @@ tabs.forEach((tab) => {
 });
 
 document.querySelector("#year").textContent = String(new Date().getFullYear());
+
+const copyInquiry = document.querySelector("#copyInquiry");
+copyInquiry.addEventListener("click", async () => {
+  const text = "智训试点 + 单位名称 + 联系方式";
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const input = document.createElement("textarea");
+    input.value = text;
+    input.style.position = "fixed";
+    input.style.opacity = "0";
+    document.body.append(input);
+    input.select();
+    document.execCommand("copy");
+    input.remove();
+  }
+  copyInquiry.textContent = "已复制，去公众号粘贴发送";
+  setTimeout(() => { copyInquiry.textContent = "复制咨询内容"; }, 3000);
+});
